@@ -64,6 +64,7 @@
                 <h1 class="text-3xl sm:text-4xl font-bold text-blue-600 mb-4">Quiz Completed!</h1>
                 <p class="text-gray-700 text-lg mb-2"><strong>Name:</strong> <span id="result-name"></span></p>
                 <p class="text-gray-700 text-lg mb-2"><strong>Section:</strong> <span id="result-section"></span></p>
+                <p class="text-gray-700 text-lg mb-2"><strong>Location:</strong> <span id="result-location"></span></p>
                 <p class="text-gray-700 text-lg mb-2"><strong>Time Taken:</strong> <span id="time-taken"></span></p>
                 <p class="text-gray-700 text-lg mb-6"><strong>Completed On:</strong> <span id="completion-time"></span></p> <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-lg mb-6">
                     <p class="text-xl text-gray-800">Your Score:</p>
@@ -80,6 +81,7 @@
             <p class="text-gray-600 mb-6">You have already taken this quiz. Here are your results:</p>
             <p class="text-gray-700 text-lg mb-2"><strong>Name:</strong> <span id="stored-result-name"></span></p>
             <p class="text-gray-700 text-lg mb-2"><strong>Section:</strong> <span id="stored-result-section"></span></p>
+            <p class="text-gray-700 text-lg mb-2"><strong>Location:</strong> <span id="stored-result-location"></span></p>
             <p class="text-gray-700 text-lg mb-2"><strong>Time Taken:</strong> <span id="stored-time-taken"></span></p>
             <p class="text-gray-700 text-lg mb-6"><strong>Completed On:</strong> <span id="stored-completion-time"></span></p> <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-lg mb-6">
                 <p class="text-xl text-gray-800">Your Score:</p>
@@ -132,6 +134,20 @@
         let tabSwitchCounter = 0;
         let userInfo = {};
         let startTime;
+        
+        async function getUserLocation() {
+            try {
+                const response = await fetch('https://ipapi.co/json/');
+                if (!response.ok) {
+                    throw new Error('Location fetch failed');
+                }
+                const data = await response.json();
+                return `${data.city}, ${data.region}, ${data.country_name}`;
+            } catch (error) {
+                console.error("Error getting location:", error);
+                return "Location not available";
+            }
+        }
 
         // DOM elements
         const startScreen = document.getElementById('start-screen');
@@ -160,8 +176,9 @@
 
                     document.getElementById('stored-result-name').textContent = results.fullname;
                     document.getElementById('stored-result-section').textContent = results.section;
+                    document.getElementById('stored-result-location').textContent = results.location || "Not recorded";
                     document.getElementById('stored-time-taken').textContent = results.timeTaken;
-                    document.getElementById('stored-completion-time').textContent = results.completionTime; // Updated this
+                    document.getElementById('stored-completion-time').textContent = results.completionTime;
                     document.getElementById('stored-final-score').textContent = results.score;
                     document.getElementById('stored-total-score').textContent = results.totalScore;
                     document.getElementById('stored-result-tab-switches').textContent = results.tabSwitches;
@@ -179,17 +196,27 @@
         });
 
         // Start Quiz
-        userForm.addEventListener('submit', (e) => {
+        userForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const fullname = document.getElementById('fullname').value;
             const section = document.getElementById('section').value;
+            
+            const startButton = userForm.querySelector('button[type="submit"]');
+            startButton.textContent = 'Loading...';
+            startButton.disabled = true;
+
+            const location = await getUserLocation();
+
             if (fullname && section) {
-                userInfo = { fullname, section };
+                userInfo = { fullname, section, location };
                 startTime = new Date(); // Start timer
                 startScreen.classList.add('hidden');
                 quizScreen.classList.remove('hidden');
                 totalQuestionsEl.textContent = quizData.length;
                 loadQuestion(currentQuestionIndex);
+            } else {
+                 startButton.textContent = 'Start Quiz';
+                 startButton.disabled = false;
             }
         });
 
@@ -284,8 +311,9 @@
 
             document.getElementById('result-name').textContent = userInfo.fullname;
             document.getElementById('result-section').textContent = userInfo.section;
+            document.getElementById('result-location').textContent = userInfo.location;
             document.getElementById('time-taken').textContent = formattedTime;
-            document.getElementById('completion-time').textContent = completionTimestamp; // Updated this
+            document.getElementById('completion-time').textContent = completionTimestamp;
             document.getElementById('final-score').textContent = score;
             document.getElementById('total-score').textContent = totalScore;
             document.getElementById('result-tab-switches').textContent = tabSwitchCounter;
@@ -294,8 +322,9 @@
             const resultsToStore = {
                 fullname: userInfo.fullname,
                 section: userInfo.section,
+                location: userInfo.location,
                 timeTaken: formattedTime,
-                completionTime: completionTimestamp, // Added this to storage
+                completionTime: completionTimestamp,
                 score: score,
                 totalScore: totalScore,
                 tabSwitches: tabSwitchCounter
