@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DDC Midterm Long Quiz</title>
+    <title>DDC Midterm Reviewer</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -11,331 +11,581 @@
             font-family: 'Inter', sans-serif;
         }
         .quiz-option {
-            transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
         }
         .quiz-option.selected {
-            background-color: #3b82f6; /* bg-blue-500 */
-            border-color: #2563eb; /* border-blue-600 */
+            transform: scale(1.02);
+        }
+        .quiz-option.correct {
+            background-color: #22c55e; /* green-500 */
+            border-color: #16a34a; /* green-600 */
             color: white;
         }
-        .quiz-option:hover {
-            background-color: #dbeafe; /* bg-blue-100 */
+        .quiz-option.incorrect {
+            background-color: #ef4444; /* red-500 */
+            border-color: #dc2626; /* red-600 */
+            color: white;
         }
-        .quiz-option.selected:hover {
+        .quiz-option:disabled {
+            cursor: not-allowed;
+            opacity: 0.9;
+        }
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            overflow: hidden;
+            height: 1.25rem;
+        }
+        .progress-bar {
             background-color: #3b82f6;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease-in-out;
+            border-radius: 9999px;
         }
     </style>
 </head>
-<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+<body class="bg-gray-100 flex items-center justify-center min-h-screen py-8">
 
     <div id="app-container" class="w-full max-w-4xl mx-auto p-4 sm:p-6 md:p-8">
 
         <div id="start-screen" class="bg-white p-8 rounded-2xl shadow-lg text-center">
-            <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-2">DDC Midterm Long Quiz</h1>
-            <p class="text-gray-600 mb-6">Please enter your details to begin the quiz.</p>
-            <form id="user-form" class="space-y-4">
-                <input type="text" id="fullname" placeholder="Enter your full name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                <input type="text" id="section" placeholder="Enter your section" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300 shadow-md">Start Quiz</button>
-            </form>
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-2">DDC Midterm Reviewer</h1>
+            <p class="text-gray-600 mb-6">Test your knowledge with this interactive reviewer.</p>
+            <button id="start-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300 shadow-md">Start Review</button>
         </div>
 
         <div id="quiz-screen" class="hidden">
             <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-lg">
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-2 text-gray-600 font-semibold">
+                       <span>Progress</span>
+                       <span>Score: <span id="score-display">0</span> / <span id="total-score-display">0</span></span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div id="progress-bar" class="progress-bar"></div>
+                    </div>
+                </div>
+
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Question <span id="question-number"></span>/<span id="total-questions"></span></h2>
-                    <div id="tab-switch-alert" class="text-red-500 font-semibold text-sm hidden">
-                        Tab switch detected! Count: <span id="tab-switch-count">0</span>
-                    </div>
                 </div>
                 <p id="question-text" class="text-lg text-gray-700 mb-6 min-h-[60px]"></p>
                 <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    </div>
-                <div class="mt-8 flex justify-between items-center">
-                    <button id="prev-btn" class="bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-lg hover:bg-gray-400 transition-colors duration-300">Previous</button>
-                    <button id="next-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300 shadow-md">Next</button>
-                    <button id="submit-btn" class="hidden bg-green-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-700 transition-colors duration-300 shadow-md">Submit</button>
+                </div>
+                <div id="feedback-text" class="mt-4 text-center font-semibold text-lg h-8"></div>
+                
+                <div id="explanation-container" class="mt-6 space-y-3 hidden">
+                    <!-- Explanations will be injected here -->
+                </div>
+
+                <div class="mt-8 flex justify-end items-center">
+                    <button id="next-btn" class="hidden bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300 shadow-md">Next</button>
+                    <button id="finish-btn" class="hidden bg-green-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-700 transition-colors duration-300 shadow-md">Finish</button>
                 </div>
             </div>
         </div>
 
         <div id="result-screen" class="hidden">
             <div class="bg-white p-8 rounded-2xl shadow-lg text-center">
-                <h1 class="text-3xl sm:text-4xl font-bold text-blue-600 mb-4">Quiz Completed!</h1>
-                <p class="text-gray-700 text-lg mb-2"><strong>Name:</strong> <span id="result-name"></span></p>
-                <p class="text-gray-700 text-lg mb-2"><strong>Section:</strong> <span id="result-section"></span></p>
-                <p class="text-gray-700 text-lg mb-2"><strong>Location:</strong> <span id="result-location"></span></p>
-                <p class="text-gray-700 text-lg mb-2"><strong>Time Taken:</strong> <span id="time-taken"></span></p>
-                <p class="text-gray-700 text-lg mb-6"><strong>Completed On:</strong> <span id="completion-time"></span></p> <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-lg mb-6">
-                    <p class="text-xl text-gray-800">Your Score:</p>
+                <h1 class="text-3xl sm:text-4xl font-bold text-blue-600 mb-4">Review Complete!</h1>
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-lg my-8">
+                    <p class="text-xl text-gray-800">Your Final Score:</p>
                     <p class="text-5xl font-extrabold text-blue-700 my-2"><span id="final-score"></span> / <span id="total-score"></span></p>
                 </div>
-                <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg mb-8">
-                     <p class="text-lg text-red-700"><strong>Tab Switches:</strong> <span id="result-tab-switches" class="font-bold"></span></p>
-                </div>
-            </div>
-        </div>
-
-        <div id="already-taken-screen" class="hidden bg-white p-8 rounded-2xl shadow-lg text-center">
-            <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-4">Quiz Already Completed</h1>
-            <p class="text-gray-600 mb-6">You have already taken this quiz. Here are your results:</p>
-            <p class="text-gray-700 text-lg mb-2"><strong>Name:</strong> <span id="stored-result-name"></span></p>
-            <p class="text-gray-700 text-lg mb-2"><strong>Section:</strong> <span id="stored-result-section"></span></p>
-            <p class="text-gray-700 text-lg mb-2"><strong>Location:</strong> <span id="stored-result-location"></span></p>
-            <p class="text-gray-700 text-lg mb-2"><strong>Time Taken:</strong> <span id="stored-time-taken"></span></p>
-            <p class="text-gray-700 text-lg mb-6"><strong>Completed On:</strong> <span id="stored-completion-time"></span></p> <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-lg mb-6">
-                <p class="text-xl text-gray-800">Your Score:</p>
-                <p class="text-5xl font-extrabold text-blue-700 my-2"><span id="stored-final-score"></span> / <span id="stored-total-score"></span></p>
-            </div>
-            <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg mb-8">
-               <p class="text-lg text-red-700"><strong>Tab Switches:</strong> <span id="stored-result-tab-switches" class="font-bold"></span></p>
+                <button id="restart-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300 shadow-md">Review Again</button>
             </div>
         </div>
     </div>
 
     <script>
         const quizData = [
-            { question: 'In CSMA/CD, it means that when a collision is detected, the stations will stop transmitting and wait a random length of time before retransmitting the data.', options: ['Carrier Sense', 'Multiple Access', 'Collision Detection', 'Cooldown Determination'], answer: 'Collision Detection' },
-            { question: 'This data transmission is used when data is transmitted as individual characters.', options: ['Asynchronous', 'Synchronous', 'Guided', 'Unguided'], answer: 'Asynchronous' },
-            { question: 'This data type of antenna uses a length of copper for transmitting and receiving wavelengths of signals.', options: ['Log Periodic', 'Wire', 'Travelling Wave', 'Microwave'], answer: 'Wire' },
-            { question: 'It is a digital interface that uses a standardized connector for all serial and parallel type devices that provides a digital interface and is known for being hot-pluggable.', options: ['Universal Serial Bus', 'Fire Wire', 'Thunderbolt', 'Fibre Channel'], answer: 'Universal Serial Bus' },
-            { question: 'This dataflow transmission can flow in both directions, but never simultaneously.', options: ['Simplex', 'Half-duplex', 'Full-duplex', 'Suplex'], answer: 'Half-duplex' },
-            { question: 'This type of antenna uses a temporary wave that creates a disturbance and moves along the transmission line as its guiding structure.', options: ['Log Periodic', 'Wire', 'Travelling Wave', 'Microwave'], answer: 'Travelling Wave' },
-            { question: 'In this media access method, the active hub is an essential requirement that can control the access to the network.', options: ['Token Passing', 'CSMA/CD', 'Demand Priority', 'CSMA/CA'], answer: 'Demand Priority' },
-            { question: 'It refers to the loss of energy as a signal propagates outwards.', options: ['Bandwidth', 'Radiation', 'Noise Absorption', 'Attenuation'], answer: 'Attenuation' },
-            { question: 'It is currently found on Apple laptops and provides a 10-Gbps connection to peripheral devices.', options: ['Universal Serial Bus', 'Fire Wire', 'Thunderbolt', 'Fibre Channel'], answer: 'Thunderbolt' },
-            { question: 'It is a way of sending multiple signals or streams of information over a communications link at the same time in the form of a single, complex signal.', options: ['Modulation', 'Mode Propagation', 'Media Sharing', 'Multiplexing'], answer: 'Multiplexing' },
-            { question: 'It enables the transfer of information between two or more points that are connected by an electrical conductor.', options: ['Guided Media', 'Unguided Media', 'Light Media', 'Solar Media'], answer: 'Guided Media' },
-            { question: 'This type of antenna is made of a series of dipoles placed along its axis at different space intervals of time followed by a logarithmic function of frequency.', options: ['Log Periodic', 'Wire', 'Travelling Wave', 'Microwave'], answer: 'Log Periodic' },
-            { question: 'This media type does not require physical links between two or more devices.', options: ['Guided Media', 'Unguided Media', 'Light Media', 'Solar Media'], answer: 'Unguided Media' },
-            { question: 'It refers to the leakage of signal from the medium due to undesirable electrical characteristics of the medium.', options: ['Bandwidth', 'Radiation', 'Noise Absorption', 'Attenuation'], answer: 'Radiation' },
-            { question: 'It refers to the susceptibility of the media to external electrical noise that can cause distortion of the data signal.', options: ['Bandwidth', 'Radiation', 'Noise Absorption', 'Attenuation'], answer: 'Noise Absorption' },
-            { question: 'Which of the following refers to the Fiber Channel Interface?', options: ["It is an 8-pin connector which can be found as the primary connector on the newer versions of Apple's iPhone.", 'The interface is used due to its high-speed connection that is mostly found in networks that require large amounts of peripheral storage.', 'It is a digital interface that uses a standardized connector (plug) for all serial and parallel type devices which provides a digital interface and is known for being hot-pluggable.', 'It supports data transfer rates up to billions of bits per second, but it can support the interconnection of up to 126 devices only.'], answer: 'It supports data transfer rates up to billions of bits per second, but it can support the interconnection of up to 126 devices only.' },
-            { question: 'Which of the following refers to a procedural component?', options: ['It deals with voltages, line capacitance, and other electrical issues.', "It deals with items such as the connector or plug's description.", 'It deals with the function of each pin used in an interface.', 'It describes how the circuits are used to perform an operation.'], answer: 'It describes how the circuits are used to perform an operation.' },
-            { question: 'What does collision avoidance mean?', options: ['Each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.', 'Many computers are attempting to transmit and compete for the opportunity to send data.', 'When a collision is detected the stations will stop transmitting and wait a random length of time before retransmitting the data.', 'The switch tries to prevent collision by having the intention of each computer to transmit a signal before transmission.'], answer: 'The switch tries to prevent collision by having the intention of each computer to transmit a signal before transmission.' },
-            { question: 'Which of the following statements refers to frequency division multiplexing?', options: ['It is partitioned into multiple frequency blocks called channels that are assigned to users who can use these channels simultaneously without interference from each other.', 'It is divided into non-overlapping time slots that are assigned to users in which transmission is staggered using a round-robin method to schedule the transmission.', 'It is where the output signal, which appears like noise, occupies more bandwidth than the original signal.', 'It means that each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.'], answer: 'It is partitioned into multiple frequency blocks called channels that are assigned to users who can use these channels simultaneously without interference from each other.' },
-            { question: 'Which of the following statements is TRUE about parallel data transmission?', options: ['Data bits are organized in a specific order since they can only be sent one after another.', 'Multiple data bits are transmitted over multiple channels at the same time.', 'It is used when data is transmitted as individual characters.', 'It is used to transmit large blocks of data at a time.'], answer: 'Multiple data bits are transmitted over multiple channels at the same time.' },
-            { question: "Which of the following statements refers to skywave?", options: ['This type of propagation employs the use of large antennas of an order which is equivalent to the wavelength of the waves and uses the ground or troposphere for its propagation.', "This wave makes use of the ionosphere which is the ionized part of the earth's upper atmosphere.", 'This is used for Line of Sight communication (LoS).', 'The receiver recovers the separate signals.'], answer: "This wave makes use of the ionosphere which is the ionized part of the earth's upper atmosphere." },
-            { question: 'What does carrier sense mean?', options: ['Each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.', 'Many computers are attempting to transmit and compete for the opportunity to send data.', 'When a collision is detected, the stations will stop transmitting and wait a random length of time before retransmitting the data.', 'It tries to avoid them by having each computer signal its intention to transmit before transmitting.'], answer: 'Each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.' },
-            { question: 'Which of the following statements refers to guided media?', options: ['It enables the transfer of information between two or more points that are connected by an electrical conductor.', 'It does not require physical links between two or more devices.', 'It is the metal or dish that catches radio waves and turns them into electrical signals.', 'It is the range of frequencies contained by a signal.'], answer: 'It enables the transfer of information between two or more points that are connected by an electrical conductor.' },
-            { question: 'Which of the following refers to a mechanical component?', options: ['It deals with voltages, line capacitance, and other electrical issues.', "It deals with items such as the connector or plug's description.", 'It deals with the function of each pin used in an interface.', 'It describes how the circuits are used to perform an operation.'], answer: "It deals with items such as the connector or plug's description." },
-            { question: 'Which of the following refers to the Universal Serial Bus interface?', options: ["It is an 8-pin connector which can be found as the primary connector on the newer versions of Apple's iPhone.", 'This interface is used due to its high-speed connection that is mostly found in networks that require large amounts of peripheral storage.', 'It is a digital interface that uses a standardized connector (plug) for all serial and parallel type devices which provides a digital interface and is known for being hot-pluggable.', 'It supports data transfer rates up to billions of bits per second, but it can support the interconnection of up to 126 devices only.'], answer: 'It is a digital interface that uses a standardized connector (plug) for all serial and parallel type devices which provides a digital interface and is known for being hot-pluggable.' },
-            { question: 'Which of the following statements refers to full-duplex transmission?', options: ['Data can only flow in one direction, which is usually from the source to the sink.', 'Data can flow in both directions, but never simultaneously.', 'Data can flow in both directions simultaneously.', 'Data bits are organized in a specific order since they can only be sent one after another.'], answer: 'Data can flow in both directions simultaneously.' },
-            { question: 'Which of the following statements best describes space waves?', options: ['This type of propagation employs the use of large antennas of an order which is equivalent to the wavelength of the waves and uses the ground or troposphere for its propagation.', "This wave makes use of the ionosphere which is the ionized part of the earth's upper atmosphere.", 'This is used for Line of Sight communication (LoS).', 'The receiver recovers the separate signals.'], answer: 'This is used for Line of Sight communication (LoS).' },
-            { question: 'Which of the following statements is TRUE about synchronous transmission?', options: ['Data bits are organized in a specific order since they can only be sent one after another.', 'Multiple data bits are transmitted over multiple channels at the same time.', 'It is used when data is transmitted as individual characters.', 'It is used to transmit large blocks of data at a time.'], answer: 'It is used to transmit large blocks of data at a time.' },
-            { question: 'Which of the following statements best describes throughput?', options: ['It is a measure of delay.', 'It is the amount of data (number of bits) that can be transmitted per second.', 'It refers to the number of signal or symbol changes that occur per second.', 'It is the amount of data that enters and goes through a system.'], answer: 'It is the amount of data that enters and goes through a system.' },
-            { question: 'Which of the following statements refers to time-division multiplexing?', options: ['It is partitioned into multiple frequency blocks called channels that are assigned to users who can use these channels simultaneously without interference from each other.', 'It is divided into non-overlapping time slots that are assigned to users in which transmission is staggered using a round-robin method to schedule the transmission.', 'It is where the output signal, which appears like noise, occupies more bandwidth than the original signal.', 'It means that each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.'], answer: 'It is divided into non-overlapping time slots that are assigned to users in which transmission is staggered using a round-robin method to schedule the transmission.' }
+            { 
+                question: 'In the CSMA/CD protocol, which component is responsible for making a station stop transmitting and wait a random period after a data collision occurs?', 
+                options: ['Carrier Sense', 'Multiple Access', 'Collision Detection', 'Cooldown Determination'], 
+                answer: 'Collision Detection',
+                explanations: {
+                    'Carrier Sense': 'Incorrect. This is the "listen before you talk" part of the protocol, where a station checks if the network is free before sending data.',
+                    'Multiple Access': 'Incorrect. This term simply signifies that multiple devices share the same network medium.',
+                    'Collision Detection': 'Correct. This is the mechanism that detects when two stations transmit simultaneously, causing a collision, and then triggers a random backoff procedure before retransmitting.',
+                    'Cooldown Determination': 'Incorrect. This is not a standard term in networking. The random waiting time is known as a "backoff period".'
+                } 
+            },
+            { 
+                question: 'Which data transmission mode sends data one character at a time, often using start and stop bits for synchronization?', 
+                options: ['Asynchronous', 'Synchronous', 'Guided', 'Unguided'], 
+                answer: 'Asynchronous',
+                explanations: {
+                    'Asynchronous': 'Correct. In asynchronous transmission, each character (or byte) is sent as an independent unit, framed by start and stop bits, which allows for irregular timing between characters.',
+                    'Synchronous': 'Incorrect. Synchronous transmission sends large blocks of data continuously, timed by a shared clock signal, which is more efficient for large data transfers.',
+                    'Guided': 'Incorrect. This term describes a physical transmission medium, like a copper wire or fiber optic cable, not a method of timing data signals.',
+                    'Unguided': 'Incorrect. This term describes a wireless transmission medium, like radio waves or infrared, not a method of timing data signals.'
+                }
+            },
+            { 
+                question: 'Which simple antenna type is primarily constructed from a length of copper to transmit and receive radio signals?', 
+                options: ['Log Periodic', 'Wire', 'Travelling Wave', 'Microwave'], 
+                answer: 'Wire',
+                explanations: {
+                    'Log Periodic': 'Incorrect. This is a complex, directional antenna consisting of multiple elements of different sizes, not a simple wire.',
+                    'Wire': 'Correct. Wire antennas are the most fundamental type (e.g., dipole antennas) and are essentially made from a conductive wire.',
+                    'Travelling Wave': 'Incorrect. This is a class of antennas where the radio waves travel along a guiding structure.',
+                    'Microwave': 'Incorrect. This term refers to a high-frequency band of radio waves, not a physical type of antenna. Dish antennas are commonly used for microwaves.'
+                }
+            },
+            { 
+                question: 'What is the name of the hot-pluggable digital interface that uses a standardized connector for various serial and parallel devices?', 
+                options: ['Universal Serial Bus', 'Fire Wire', 'Thunderbolt', 'Fibre Channel'], 
+                answer: 'Universal Serial Bus',
+                explanations: {
+                    'Universal Serial Bus': 'Correct. USB is designed to be a universal, hot-pluggable standard for connecting a wide range of peripherals to computers.',
+                    'Fire Wire': 'Incorrect. Also known as IEEE 1394, FireWire is another interface standard but is less common now than USB.',
+                    'Thunderbolt': 'Incorrect. While it is a high-speed, hot-pluggable interface, it\'s primarily developed by Intel and Apple and not as universally adopted as USB for all device types.',
+                    'Fibre Channel': 'Incorrect. This is a very high-speed interface primarily used for connecting storage area networks (SANs) in enterprise environments.'
+                }
+            },
+            { 
+                question: 'Which data flow transmission method allows data to travel in both directions, but not at the same time?', 
+                options: ['Simplex', 'Half-duplex', 'Full-duplex', 'Suplex'], 
+                answer: 'Half-duplex',
+                explanations: {
+                    'Simplex': 'Incorrect. Simplex communication is one-way only, like a traditional radio broadcast.',
+                    'Half-duplex': 'Correct. Half-duplex systems allow two-way communication, but only one party can transmit at a time, like a walkie-talkie.',
+                    'Full-duplex': 'Incorrect. Full-duplex allows simultaneous two-way communication, like a telephone conversation.',
+                    'Suplex': 'Incorrect. This is a term from wrestling, not data communications.'
+                }
+            },
+            { 
+                question: 'Which antenna type operates by guiding a disturbance, or wave, that moves along its physical structure?', 
+                options: ['Log Periodic', 'Wire', 'Travelling Wave', 'Microwave'], 
+                answer: 'Travelling Wave',
+                explanations: {
+                    'Log Periodic': 'Incorrect. A log-periodic antenna is an array of dipoles, not designed around a single travelling wave.',
+                    'Wire': 'Incorrect. A simple wire antenna radiates signals directly from its element rather than guiding a wave along its length.',
+                    'Travelling Wave': 'Correct. This category of antennas (like a helical or Yagi-Uda antenna) is designed so that the radio wave travels along the antenna structure itself before radiating.',
+                    'Microwave': 'Incorrect. This is a frequency category, not a type of antenna based on its principle of operation.'
+                }
+            },
+             { 
+                question: 'In which media access method is an active hub required to control which device gets to transmit on the network?', 
+                options: ['Token Passing', 'CSMA/CD', 'Demand Priority', 'CSMA/CA'], 
+                answer: 'Demand Priority',
+                 explanations: {
+                    'Token Passing': 'Incorrect. In Token Passing (used in Token Ring networks), a special frame called a "token" is passed around, and only the station holding the token can transmit.',
+                    'CSMA/CD': 'Incorrect. This method, used in older Ethernet, involves listening for a clear channel and detecting collisions. It does not use a central controlling hub.',
+                    'Demand Priority': 'Correct. This method (used in 100VG-AnyLAN) relies on a central hub or switch that polls connected devices to see if they have data to send, granting access based on priority.',
+                    'CSMA/CA': 'Incorrect. This method, used in Wi-Fi, tries to avoid collisions by using a "request to send/clear to send" mechanism before transmitting.'
+                }
+            },
+            { 
+                question: 'What is the term for the natural loss of a signal\'s energy and strength as it travels outward from its source?', 
+                options: ['Bandwidth', 'Radiation', 'Noise Absorption', 'Attenuation'], 
+                answer: 'Attenuation',
+                explanations: {
+                    'Bandwidth': 'Incorrect. Bandwidth is the measure of the range of frequencies a signal occupies or a channel can carry.',
+                    'Radiation': 'Incorrect. Radiation refers to the unintended leakage of signals from a medium.',
+                    'Noise Absorption': 'Incorrect. This refers to how susceptible a medium is to interference from external electrical noise.',
+                    'Attenuation': 'Correct. Attenuation is the gradual decrease in the intensity or amplitude of a signal as it propagates through a medium.'
+                }
+            },
+             { 
+                question: 'Which high-speed, 10-Gbps interface is commonly found on modern Apple laptops for connecting peripherals?', 
+                options: ['Universal Serial Bus', 'Fire Wire', 'Thunderbolt', 'Fibre Channel'], 
+                answer: 'Thunderbolt',
+                 explanations: {
+                    'Universal Serial Bus': 'Incorrect. While USB is on Apple laptops, Thunderbolt is the interface specifically known for its high speed (starting at 10 Gbps) and its prevalence on Apple hardware.',
+                    'Fire Wire': 'Incorrect. FireWire is an older standard that has been largely replaced by Thunderbolt and USB on Apple devices.',
+                    'Thunderbolt': 'Correct. Developed by Intel and Apple, Thunderbolt is a high-speed interface for connecting peripherals, displays, and storage, commonly found on MacBooks.',
+                    'Fibre Channel': 'Incorrect. This is a specialized, high-speed interface used for enterprise storage, not for general peripherals on laptops.'
+                }
+            },
+            { 
+                question: 'What is the technique for sending multiple information streams over a single communication link by combining them into one complex signal?', 
+                options: ['Modulation', 'Mode Propagation', 'Media Sharing', 'Multiplexing'], 
+                answer: 'Multiplexing',
+                explanations: {
+                    'Modulation': 'Incorrect. Modulation is the process of varying a property of a carrier wave (like its amplitude or frequency) to encode information.',
+                    'Mode Propagation': 'Incorrect. This term relates to how waves travel through a medium, particularly in fiber optics (single-mode vs. multi-mode).',
+                    'Media Sharing': 'Incorrect. This is a general concept, but not the specific technical term for combining signals.',
+                    'Multiplexing': 'Correct. Multiplexing is the process of combining multiple analog or digital signals into one signal over a shared medium, to make better use of the available bandwidth.'
+                }
+            },
+            { 
+                question: 'What term describes transmission media that use a physical conductor, like a cable, to transfer information?', 
+                options: ['Guided Media', 'Unguided Media', 'Light Media', 'Solar Media'], 
+                answer: 'Guided Media',
+                explanations: {
+                    'Guided Media': 'Correct. Guided media refers to any medium where signals are guided along a physical path, such as twisted-pair cable, coaxial cable, and fiber-optic cable.',
+                    'Unguided Media': 'Incorrect. Unguided media refers to wireless transmission, where signals propagate through the air or space without a physical conductor.',
+                    'Light Media': 'Incorrect. While fiber optics use light, this is not the general term for all physical media.',
+                    'Solar Media': 'Incorrect. This is not a standard term in data communications.'
+                }
+            },
+            { 
+                question: 'Which antenna is constructed from a series of dipoles of varying lengths, arranged along an axis according to a logarithmic frequency function?', 
+                options: ['Log Periodic', 'Wire', 'Travelling Wave', 'Microwave'], 
+                answer: 'Log Periodic',
+                explanations: {
+                    'Log Periodic': 'Correct. The log-periodic antenna is a multi-element, directional antenna designed to operate over a wide band of frequencies, with its element lengths and spacings determined by a logarithmic scale.',
+                    'Wire': 'Incorrect. A wire antenna is much simpler and typically designed for a narrower frequency range.',
+                    'Travelling Wave': 'Incorrect. This is a different class of antenna that operates on a different principle.',
+                    'Microwave': 'Incorrect. This refers to the frequency of operation, not the antenna\'s physical design.'
+                }
+            },
+            { 
+                question: 'What is the term for transmission media that do not require a physical connection between devices?', 
+                options: ['Guided Media', 'Unguided Media', 'Light Media', 'Solar Media'], 
+                answer: 'Unguided Media',
+                explanations: {
+                    'Guided Media': 'Incorrect. Guided media are physical connections like cables.',
+                    'Unguided Media': 'Correct. Unguided media, or wireless communication, transmits data through the air or space using electromagnetic waves (e.g., radio, Wi-Fi, satellite).',
+                    'Light Media': 'Incorrect. This is not a standard term.',
+                    'Solar Media': 'Incorrect. This is not a standard term in this context.'
+                }
+            },
+            { 
+                question: 'What is the term for the signal leakage from a cable or medium due to its undesirable electrical properties?', 
+                options: ['Bandwidth', 'Radiation', 'Noise Absorption', 'Attenuation'], 
+                answer: 'Radiation',
+                explanations: {
+                    'Bandwidth': 'Incorrect. Bandwidth is a measure of data-carrying capacity.',
+                    'Radiation': 'Correct. Radiation, in this context, refers to the unwanted emission of electromagnetic energy from the transmission medium, which can also cause interference in other nearby cables.',
+                    'Noise Absorption': 'Incorrect. This describes the medium\'s susceptibility to picking up external noise.',
+                    'Attenuation': 'Incorrect. Attenuation is the loss of signal strength over distance.'
+                }
+            },
+            { 
+                question: 'What term describes the vulnerability of a transmission medium to external electrical noise that can distort the signal?', 
+                options: ['Bandwidth', 'Radiation', 'Noise Absorption', 'Attenuation'], 
+                answer: 'Noise Absorption',
+                explanations: {
+                    'Bandwidth': 'Incorrect. Bandwidth is related to the capacity of the medium, not its resistance to noise.',
+                    'Radiation': 'Incorrect. Radiation is the leakage of signals from the medium.',
+                    'Noise Absorption': 'Correct. This refers to the tendency of a medium to pick up external electromagnetic interference (noise), which can corrupt the data signal it is carrying.',
+                    'Attenuation': 'Incorrect. Attenuation is the natural weakening of a signal over distance.'
+                }
+            },
+            { 
+                question: 'Which statement accurately describes the Fibre Channel interface?', 
+                options: ["It is an 8-pin connector which can be found as the primary connector on the newer versions of Apple's iPhone.", 'The interface is used due to its high-speed connection that is mostly found in networks that require large amounts of peripheral storage.', 'It is a digital interface that uses a standardized connector (plug) for all serial and parallel type devices which provides a digital interface and is known for being hot-pluggable.', 'It supports data transfer rates up to billions of bits per second, but it can support the interconnection of up to 126 devices only.'], 
+                answer: 'The interface is used due to its high-speed connection that is mostly found in networks that require large amounts of peripheral storage.',
+                 explanations: {
+                    "It is an 8-pin connector which can be found as the primary connector on the newer versions of Apple's iPhone.": 'Incorrect. This describes the Apple Lightning connector.',
+                    'The interface is used due to its high-speed connection that is mostly found in networks that require large amounts of peripheral storage.': 'Correct. Fibre Channel is a high-speed technology used to connect servers to data storage devices in Storage Area Networks (SANs).',
+                    'It is a digital interface that uses a standardized connector (plug) for all serial and parallel type devices which provides a digital interface and is known for being hot-pluggable.': 'Incorrect. This is the definition of a Universal Serial Bus (USB).',
+                    'It supports data transfer rates up to billions of bits per second, but it can support the interconnection of up to 126 devices only.': 'Incorrect. This describes FireWire (IEEE 1394).'
+                }
+            },
+             { 
+                question: 'Which of these interface components describes how circuits are used to carry out an operation?', 
+                options: ['It deals with voltages, line capacitance, and other electrical issues.', "It deals with items such as the connector or plug's description.", 'It deals with the function of each pin used in an interface.', 'It describes how the circuits are used to perform an operation.'], 
+                answer: 'It describes how the circuits are used to perform an operation.',
+                 explanations: {
+                    'It deals with voltages, line capacitance, and other electrical issues.': 'Incorrect. This describes the electrical component of an interface.',
+                    "It deals with items such as the connector or plug's description.": 'Incorrect. This describes the mechanical component of an interface.',
+                    'It deals with the function of each pin used in an interface.': 'Incorrect. This describes the functional component of an interface.',
+                    'It describes how the circuits are used to perform an operation.': 'Correct. The procedural component defines the sequence of events and steps required to use the interface for a specific task.'
+                }
+            },
+            { 
+                question: 'In the context of network media access, what is "collision avoidance"?', 
+                options: ['Each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.', 'Many computers are attempting to transmit and compete for the opportunity to send data.', 'When a collision is detected the stations will stop transmitting and wait a random length of time before retransmitting the data.', 'The switch tries to prevent collision by having the intention of each computer to transmit a signal before transmission.'], 
+                answer: 'The switch tries to prevent collision by having the intention of each computer to transmit a signal before transmission.',
+                explanations: {
+                    'Each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.': 'Incorrect. This describes Carrier Sense.',
+                    'Many computers are attempting to transmit and compete for the opportunity to send data.': 'Incorrect. This describes Multiple Access.',
+                    'When a collision is detected the stations will stop transmitting and wait a random length of time before retransmitting the data.': 'Incorrect. This describes Collision Detection.',
+                    'The switch tries to prevent collision by having the intention of each computer to transmit a signal before transmission.': 'Correct. Collision Avoidance (CSMA/CA), used in Wi-Fi, involves mechanisms like sending a "Request to Send" signal to reserve the channel before sending data, thus avoiding collisions.'
+                }
+            },
+            { 
+                question: 'Which description best defines Frequency Division Multiplexing (FDM)?', 
+                options: ['It is partitioned into multiple frequency blocks called channels that are assigned to users who can use these channels simultaneously without interference from each other.', 'It is divided into non-overlapping time slots that are assigned to users in which transmission is staggered using a round-robin method to schedule the transmission.', 'It is where the output signal, which appears like noise, occupies more bandwidth than the original signal.', 'It means that each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.'], 
+                answer: 'It is partitioned into multiple frequency blocks called channels that are assigned to users who can use these channels simultaneously without interference from each other.',
+                explanations: {
+                    'It is partitioned into multiple frequency blocks called channels that are assigned to users who can use these channels simultaneously without interference from each other.': 'Correct. FDM works by dividing the total available bandwidth of a single medium into several non-overlapping frequency bands (channels) and allocating each channel to a different signal.',
+                    'It is divided into non-overlapping time slots that are assigned to users in which transmission is staggered using a round-robin method to schedule the transmission.': 'Incorrect. This describes Time Division Multiplexing (TDM).',
+                    'It is where the output signal, which appears like noise, occupies more bandwidth than the original signal.': 'Incorrect. This describes spread spectrum techniques, like Code Division Multiple Access (CDMA).',
+                    'It means that each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.': 'Incorrect. This describes Carrier Sense, part of the CSMA protocol.'
+                }
+            },
+            { 
+                question: 'Which of the following statements accurately describes parallel data transmission?', 
+                options: ['Data bits are organized in a specific order since they can only be sent one after another.', 'Multiple data bits are transmitted over multiple channels at the same time.', 'It is used when data is transmitted as individual characters.', 'It is used to transmit large blocks of data at a time.'], 
+                answer: 'Multiple data bits are transmitted over multiple channels at the same time.',
+                explanations: {
+                    'Data bits are organized in a specific order since they can only be sent one after another.': 'Incorrect. This describes serial transmission.',
+                    'Multiple data bits are transmitted over multiple channels at the same time.': 'Correct. Parallel transmission sends multiple bits (e.g., 8 bits of a byte) simultaneously over separate wires or channels, making it very fast over short distances.',
+                    'It is used when data is transmitted as individual characters.': 'Incorrect. This is characteristic of asynchronous transmission, which is a type of serial transmission.',
+                    'It is used to transmit large blocks of data at a time.': 'Incorrect. This is characteristic of synchronous transmission, which is also a type of serial transmission.'
+                }
+            },
+             { 
+                question: 'Which type of radio wave propagation utilizes the ionosphere (the ionized upper atmosphere) to bounce signals back to Earth?', 
+                options: ['This type of propagation employs the use of large antennas of an order which is equivalent to the wavelength of the waves and uses the ground or troposphere for its propagation.', "This wave makes use of the ionosphere which is the ionized part of the earth's upper atmosphere.", 'This is used for Line of Sight communication (LoS).', 'The receiver recovers the separate signals.'], 
+                answer: "This wave makes use of the ionosphere which is the ionized part of the earth's upper atmosphere.",
+                 explanations: {
+                    'This type of propagation employs the use of large antennas of an order which is equivalent to the wavelength of the waves and uses the ground or troposphere for its propagation.': 'Incorrect. This describes ground wave propagation.',
+                    "This wave makes use of the ionosphere which is the ionized part of the earth's upper atmosphere.": 'Correct. Skywave propagation allows for long-distance communication by reflecting high-frequency radio waves off the ionosphere.',
+                    'This is used for Line of Sight communication (LoS).': 'Incorrect. This describes space wave or line-of-sight propagation, used for very high frequencies like FM radio and satellite.',
+                    'The receiver recovers the separate signals.': 'Incorrect. This describes demultiplexing, not wave propagation.'
+                }
+            },
+            { 
+                question: 'What is the "Carrier Sense" part of the CSMA protocol?', 
+                options: ['Each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.', 'Many computers are attempting to transmit and compete for the opportunity to send data.', 'When a collision is detected, the stations will stop transmitting and wait a random length of time before retransmitting the data.', 'It tries to avoid them by having each computer signal its intention to transmit before transmitting.'], 
+                answer: 'Each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.',
+                explanations: {
+                    'Each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.': 'Correct. Carrier Sense is the principle of "listening before talking." A device first checks if the communication channel is idle before attempting to send its own data.',
+                    'Many computers are attempting to transmit and compete for the opportunity to send data.': 'Incorrect. This is the definition of "Multiple Access."',
+                    'When a collision is detected, the stations will stop transmitting and wait a random length of time before retransmitting the data.': 'Incorrect. This describes "Collision Detection."',
+                    'It tries to avoid them by having each computer signal its intention to transmit before transmitting.': 'Incorrect. This describes "Collision Avoidance."'
+                }
+            },
+            { 
+                question: 'Which statement best defines guided media?', 
+                options: ['It enables the transfer of information between two or more points that are connected by an electrical conductor.', 'It does not require physical links between two or more devices.', 'It is the metal or dish that catches radio waves and turns them into electrical signals.', 'It is the range of frequencies contained by a signal.'], 
+                answer: 'It enables the transfer of information between two or more points that are connected by an electrical conductor.',
+                 explanations: {
+                    'It enables the transfer of information between two or more points that are connected by an electrical conductor.': 'Correct. Guided media uses a physical path, like a wire or cable, to direct signals between points.',
+                    'It does not require physical links between two or more devices.': 'Incorrect. This describes unguided (wireless) media.',
+                    'It is the metal or dish that catches radio waves and turns them into electrical signals.': 'Incorrect. This describes an antenna, which is part of an unguided media system.',
+                    'It is the range of frequencies contained by a signal.': 'Incorrect. This is the definition of bandwidth.'
+                }
+            },
+             { 
+                question: 'Which interface component deals with the physical description of connectors and plugs?', 
+                options: ['It deals with voltages, line capacitance, and other electrical issues.', "It deals with items such as the connector or plug's description.", 'It deals with the function of each pin used in an interface.', 'It describes how the circuits are used to perform an operation.'], 
+                answer: "It deals with items such as the connector or plug's description.",
+                 explanations: {
+                    'It deals with voltages, line capacitance, and other electrical issues.': 'Incorrect. This is the electrical component.',
+                    "It deals with items such as the connector or plug's description.": 'Correct. The mechanical component specifies the physical attributes like the size, shape, and pin layout of the connector.',
+                    'It deals with the function of each pin used in an interface.': 'Incorrect. This is the functional component.',
+                    'It describes how the circuits are used to perform an operation.': 'Incorrect. This is the procedural component.'
+                }
+            },
+            { 
+                question: 'Which statement accurately describes the Universal Serial Bus (USB) interface?', 
+                options: ["It is an 8-pin connector which can be found as the primary connector on the newer versions of Apple's iPhone.", 'This interface is used due to its high-speed connection that is mostly found in networks that require large amounts of peripheral storage.', 'It is a digital interface that uses a standardized connector (plug) for all serial and parallel type devices which provides a digital interface and is known for being hot-pluggable.', 'It supports data transfer rates up to billions of bits per second, but it can support the interconnection of up to 126 devices only.'], 
+                answer: 'It is a digital interface that uses a standardized connector (plug) for all serial and parallel type devices which provides a digital interface and is known for being hot-pluggable.',
+                explanations: {
+                    "It is an 8-pin connector which can be found as the primary connector on the newer versions of Apple's iPhone.": 'Incorrect. This describes the Apple Lightning connector.',
+                    'This interface is used due to its high-speed connection that is mostly found in networks that require large amounts of peripheral storage.': 'Incorrect. This better describes Fibre Channel for SANs.',
+                    'It is a digital interface that uses a standardized connector (plug) for all serial and parallel type devices which provides a digital interface and is known for being hot-pluggable.': 'Correct. This is the fundamental definition of USB—a universal, hot-swappable standard.',
+                    'It supports data transfer rates up to billions of bits per second, but it can support the interconnection of up to 126 devices only.': 'Incorrect. This describes FireWire (IEEE 1394).'
+                }
+            },
+            { 
+                question: 'How is full-duplex transmission defined?', 
+                options: ['Data can only flow in one direction, which is usually from the source to the sink.', 'Data can flow in both directions, but never simultaneously.', 'Data can flow in both directions simultaneously.', 'Data bits are organized in a specific order since they can only be sent one after another.'], 
+                answer: 'Data can flow in both directions simultaneously.',
+                explanations: {
+                    'Data can only flow in one direction, which is usually from the source to the sink.': 'Incorrect. This defines simplex transmission.',
+                    'Data can flow in both directions, but never simultaneously.': 'Incorrect. This defines half-duplex transmission.',
+                    'Data can flow in both directions simultaneously.': 'Correct. Full-duplex communication allows sending and receiving at the same time, like a modern phone call.',
+                    'Data bits are organized in a specific order since they can only be sent one after another.': 'Incorrect. This describes serial transmission, which can be half or full-duplex.'
+                }
+            },
+            { 
+                question: 'Which statement best describes space wave propagation?', 
+                options: ['This type of propagation employs the use of large antennas of an order which is equivalent to the wavelength of the waves and uses the ground or troposphere for its propagation.', "This wave makes use of the ionosphere which is the ionized part of the earth's upper atmosphere.", 'This is used for Line of Sight communication (LoS).', 'The receiver recovers the separate signals.'], 
+                answer: 'This is used for Line of Sight communication (LoS).',
+                explanations: {
+                    'This type of propagation employs the use of large antennas of an order which is equivalent to the wavelength of the waves and uses the ground or troposphere for its propagation.': 'Incorrect. This is ground wave propagation.',
+                    "This wave makes use of the ionosphere which is the ionized part of the earth's upper atmosphere.": 'Incorrect. This is skywave propagation.',
+                    'This is used for Line of Sight communication (LoS).': 'Correct. Space waves travel in a straight line from the transmitting antenna to the receiving antenna. This is used for very high frequency signals like satellite, microwave, and FM radio.',
+                    'The receiver recovers the separate signals.': 'Incorrect. This describes demultiplexing.'
+                }
+            },
+            { 
+                question: 'Which statement is true for synchronous data transmission?', 
+                options: ['Data bits are organized in a specific order since they can only be sent one after another.', 'Multiple data bits are transmitted over multiple channels at the same time.', 'It is used when data is transmitted as individual characters.', 'It is used to transmit large blocks of data at a time.'], 
+                answer: 'It is used to transmit large blocks of data at a time.',
+                explanations: {
+                    'Data bits are organized in a specific order since they can only be sent one after another.': 'Incorrect. While true of serial transmission in general, it doesn\'t distinguish synchronous from asynchronous.',
+                    'Multiple data bits are transmitted over multiple channels at the same time.': 'Incorrect. This is parallel transmission.',
+                    'It is used when data is transmitted as individual characters.': 'Incorrect. This is asynchronous transmission.',
+                    'It is used to transmit large blocks of data at a time.': 'Correct. Synchronous transmission is efficient because it sends data in large, continuous blocks without the start/stop bit overhead for each byte, relying on a synchronized clock.'
+                }
+            },
+            { 
+                question: 'Which of the following best defines network throughput?', 
+                options: ['It is a measure of delay.', 'It is the amount of data (number of bits) that can be transmitted per second.', 'It refers to the number of signal or symbol changes that occur per second.', 'It is the amount of data that enters and goes through a system.'], 
+                answer: 'It is the amount of data that enters and goes through a system.',
+                explanations: {
+                    'It is a measure of delay.': 'Incorrect. This refers to latency.',
+                    'It is the amount of data (number of bits) that can be transmitted per second.': 'Incorrect. This is the definition of data rate or bandwidth, which is a theoretical maximum.',
+                    'It refers to the number of signal or symbol changes that occur per second.': 'Incorrect. This defines the baud rate.',
+                    'It is the amount of data that enters and goes through a system.': 'Correct. Throughput is the actual, measured rate of successful data transfer through a network, which can be affected by latency, errors, and protocol overhead.'
+                }
+            },
+            { 
+                question: 'Which of these statements accurately describes Time Division Multiplexing (TDM)?', 
+                options: ['It is partitioned into multiple frequency blocks called channels that are assigned to users who can use these channels simultaneously without interference from each other.', 'It is divided into non-overlapping time slots that are assigned to users in which transmission is staggered using a round-robin method to schedule the transmission.', 'It is where the output signal, which appears like noise, occupies more bandwidth than the original signal.', 'It means that each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.'], 
+                answer: 'It is divided into non-overlapping time slots that are assigned to users in which transmission is staggered using a round-robin method to schedule the transmission.',
+                explanations: {
+                    'It is partitioned into multiple frequency blocks called channels that are assigned to users who can use these channels simultaneously without interference from each other.': 'Incorrect. This describes Frequency Division Multiplexing (FDM).',
+                    'It is divided into non-overlapping time slots that are assigned to users in which transmission is staggered using a round-robin method to schedule the transmission.': 'Correct. TDM works by giving each signal a recurring, specific time slot on the shared medium, effectively taking turns at very high speed.',
+                    'It is where the output signal, which appears like noise, occupies more bandwidth than the original signal.': 'Incorrect. This describes spread spectrum techniques.',
+                    'It means that each station on the LAN continually listens to (tests) the cable for the presence of a signal before transmitting.': 'Incorrect. This is Carrier Sense.'
+                }
+            }
         ];
 
         // App state
         let currentQuestionIndex = 0;
-        let userAnswers = new Array(quizData.length).fill(null);
         let score = 0;
-        let tabSwitchCounter = 0;
-        let userInfo = {};
-        let startTime;
         
-        async function getUserLocation() {
-            try {
-                const response = await fetch('https://ipapi.co/json/');
-                if (!response.ok) {
-                    throw new Error('Location fetch failed');
-                }
-                const data = await response.json();
-                return `${data.city}, ${data.region}, ${data.country_name}`;
-            } catch (error) {
-                console.error("Error getting location:", error);
-                return "Location not available";
-            }
-        }
-
         // DOM elements
         const startScreen = document.getElementById('start-screen');
         const quizScreen = document.getElementById('quiz-screen');
         const resultScreen = document.getElementById('result-screen');
-        const alreadyTakenScreen = document.getElementById('already-taken-screen');
-        const userForm = document.getElementById('user-form');
+        const startBtn = document.getElementById('start-btn');
         const questionNumberEl = document.getElementById('question-number');
         const totalQuestionsEl = document.getElementById('total-questions');
         const questionTextEl = document.getElementById('question-text');
         const optionsContainerEl = document.getElementById('options-container');
-        const prevBtn = document.getElementById('prev-btn');
         const nextBtn = document.getElementById('next-btn');
-        const submitBtn = document.getElementById('submit-btn');
-        const tabSwitchCountEl = document.getElementById('tab-switch-count');
-        const tabSwitchAlertEl = document.getElementById('tab-switch-alert');
+        const finishBtn = document.getElementById('finish-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const scoreDisplay = document.getElementById('score-display');
+        const totalScoreDisplay = document.getElementById('total-score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const feedbackText = document.getElementById('feedback-text');
+        const explanationContainer = document.getElementById('explanation-container');
 
-        // Check if quiz was already taken on page load
-        function checkQuizStatus() {
-            const quizCompleted = localStorage.getItem('milQuizCompleted');
-            if (quizCompleted === 'true') {
-                const results = JSON.parse(localStorage.getItem('milQuizResults'));
-                if (results) {
-                    startScreen.classList.add('hidden');
-                    alreadyTakenScreen.classList.remove('hidden');
+        const totalQuestions = quizData.length;
+        const pointsPerQuestion = 2;
+        const maxScore = totalQuestions * pointsPerQuestion;
 
-                    document.getElementById('stored-result-name').textContent = results.fullname;
-                    document.getElementById('stored-result-section').textContent = results.section;
-                    document.getElementById('stored-result-location').textContent = results.location || "Not recorded";
-                    document.getElementById('stored-time-taken').textContent = results.timeTaken;
-                    document.getElementById('stored-completion-time').textContent = results.completionTime;
-                    document.getElementById('stored-final-score').textContent = results.score;
-                    document.getElementById('stored-total-score').textContent = results.totalScore;
-                    document.getElementById('stored-result-tab-switches').textContent = results.tabSwitches;
-                }
-            }
+        function startReview() {
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+
+            currentQuestionIndex = 0;
+            score = 0;
+
+            // Shuffle questions for a new review session
+            quizData.sort(() => Math.random() - 0.5);
+            
+            totalQuestionsEl.textContent = totalQuestions;
+            totalScoreDisplay.textContent = maxScore;
+            
+            loadQuestion(currentQuestionIndex);
+            updateProgress();
         }
 
-        // Event listener for tab switching
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden && !quizScreen.classList.contains('hidden')) {
-                tabSwitchCounter++;
-                tabSwitchCountEl.textContent = tabSwitchCounter;
-                // tabSwitchAlertEl.classList.remove('hidden'); // Removed this line
-            }
-        });
-
-        // Start Quiz
-        userForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const fullname = document.getElementById('fullname').value;
-            const section = document.getElementById('section').value;
-            
-            const startButton = userForm.querySelector('button[type="submit"]');
-            startButton.textContent = 'Loading...';
-            startButton.disabled = true;
-
-            const location = await getUserLocation();
-
-            if (fullname && section) {
-                userInfo = { fullname, section, location };
-                startTime = new Date(); // Start timer
-                startScreen.classList.add('hidden');
-                quizScreen.classList.remove('hidden');
-                totalQuestionsEl.textContent = quizData.length;
-                loadQuestion(currentQuestionIndex);
-            } else {
-                 startButton.textContent = 'Start Quiz';
-                 startButton.disabled = false;
-            }
-        });
-
         function loadQuestion(index) {
+            nextBtn.classList.add('hidden');
+            feedbackText.textContent = '';
+            feedbackText.classList.remove('text-green-600', 'text-red-600');
+            explanationContainer.innerHTML = '';
+            explanationContainer.classList.add('hidden');
+            
             const question = quizData[index];
             questionNumberEl.textContent = index + 1;
             questionTextEl.textContent = question.question;
             optionsContainerEl.innerHTML = '';
+            
+            const shuffledOptions = [...question.options].sort(() => Math.random() - 0.5);
 
-            question.options.forEach(option => {
+            shuffledOptions.forEach(option => {
                 const button = document.createElement('button');
                 button.textContent = option;
-                button.classList.add('quiz-option', 'w-full', 'p-4', 'border-2', 'rounded-lg', 'text-left', 'text-gray-700', 'font-medium');
-                if (userAnswers[index] === option) {
-                    button.classList.add('selected');
-                }
-                button.onclick = () => selectOption(button, option);
+                button.classList.add('quiz-option', 'w-full', 'p-4', 'border-2', 'rounded-lg', 'text-left', 'text-gray-700', 'font-medium', 'hover:bg-blue-100');
+                button.onclick = () => handleOptionClick(button, option, question.answer);
                 optionsContainerEl.appendChild(button);
             });
-            updateNavigation();
+             updateProgress(false); // Update progress without incrementing score
         }
         
-        function selectOption(buttonEl, option) {
-            userAnswers[currentQuestionIndex] = option;
-            // Deselect other options
+        function handleOptionClick(selectedButton, selectedOption, correctAnswer) {
             const allOptions = optionsContainerEl.querySelectorAll('.quiz-option');
-            allOptions.forEach(btn => btn.classList.remove('selected'));
-            // Select clicked option
-            buttonEl.classList.add('selected');
-        }
+            let answeredCorrectly = false;
 
-        function updateNavigation() {
-            prevBtn.disabled = currentQuestionIndex === 0;
-            prevBtn.classList.toggle('opacity-50', currentQuestionIndex === 0);
-
-            if (currentQuestionIndex === quizData.length - 1) {
-                nextBtn.classList.add('hidden');
-                submitBtn.classList.remove('hidden');
-            } else {
-                nextBtn.classList.remove('hidden');
-                submitBtn.classList.add('hidden');
-            }
-        }
-
-        nextBtn.addEventListener('click', () => {
-            if (currentQuestionIndex < quizData.length - 1) {
-                currentQuestionIndex++;
-                loadQuestion(currentQuestionIndex);
-            }
-        });
-
-        prevBtn.addEventListener('click', () => {
-            if (currentQuestionIndex > 0) {
-                currentQuestionIndex--;
-                loadQuestion(currentQuestionIndex);
-            }
-        });
-
-        submitBtn.addEventListener('click', () => {
-            calculateScore();
-            showResults();
-        });
-
-        function calculateScore() {
-            score = 0;
-            userAnswers.forEach((answer, index) => {
-                if (answer === quizData[index].answer) {
-                    score += 2;
+            allOptions.forEach(button => {
+                button.disabled = true;
+                if (button.textContent === correctAnswer) {
+                    button.classList.add('correct');
                 }
             });
+
+            if (selectedOption === correctAnswer) {
+                answeredCorrectly = true;
+                score += pointsPerQuestion;
+                selectedButton.classList.add('correct');
+                feedbackText.textContent = 'Correct!';
+                feedbackText.classList.add('text-green-600');
+            } else {
+                selectedButton.classList.add('incorrect');
+                feedbackText.textContent = 'Incorrect!';
+                feedbackText.classList.add('text-red-600');
+            }
+            
+            showExplanations(quizData[currentQuestionIndex]);
+            updateProgress(true); // Answer has been submitted
+
+            if (currentQuestionIndex < totalQuestions - 1) {
+                nextBtn.classList.remove('hidden');
+            } else {
+                finishBtn.classList.remove('hidden');
+            }
+        }
+
+        function showExplanations(question) {
+            explanationContainer.innerHTML = ''; 
+
+            question.options.forEach(optionText => {
+                const isCorrect = optionText === question.answer;
+                const explanation = question.explanations[optionText];
+
+                const wrapper = document.createElement('div');
+                wrapper.classList.add('p-3', 'rounded-lg', 'border');
+
+                if (isCorrect) {
+                    wrapper.classList.add('bg-green-50', 'border-green-300');
+                } else {
+                    wrapper.classList.add('bg-gray-50', 'border-gray-300');
+                }
+
+                wrapper.innerHTML = `
+                    <p class="font-bold ${isCorrect ? 'text-green-800' : 'text-gray-800'}">${optionText}</p>
+                    <p class="mt-1 text-gray-700">${explanation}</p>
+                `;
+                explanationContainer.appendChild(wrapper);
+            });
+
+            explanationContainer.classList.remove('hidden');
         }
         
+        function updateProgress(answered) {
+            scoreDisplay.textContent = score;
+            // Progress bar shows how many questions have been *answered*, not just viewed.
+            const questionsCompleted = answered ? currentQuestionIndex + 1 : currentQuestionIndex;
+            const progressPercentage = (questionsCompleted / totalQuestions) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+        }
+        
+        function showNextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion(currentQuestionIndex);
+        }
+
         function showResults() {
             quizScreen.classList.add('hidden');
             resultScreen.classList.remove('hidden');
-
-            const endTime = new Date();
-            const timeDiff = Math.round((endTime - startTime) / 1000); // in seconds
-            const minutes = Math.floor(timeDiff / 60);
-            const seconds = timeDiff % 60;
-            const formattedTime = `${minutes}m ${seconds}s`;
-            const totalScore = quizData.length * 2;
-            
-            // Format completion timestamp
-            const completionTimestamp = endTime.toLocaleString('en-US', { 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric', 
-                hour: '2-digit', 
-                minute: '2-digit' 
-            });
-
-            document.getElementById('result-name').textContent = userInfo.fullname;
-            document.getElementById('result-section').textContent = userInfo.section;
-            document.getElementById('result-location').textContent = userInfo.location;
-            document.getElementById('time-taken').textContent = formattedTime;
-            document.getElementById('completion-time').textContent = completionTimestamp;
             document.getElementById('final-score').textContent = score;
-            document.getElementById('total-score').textContent = totalScore;
-            document.getElementById('result-tab-switches').textContent = tabSwitchCounter;
-
-            // Save results to localStorage
-            const resultsToStore = {
-                fullname: userInfo.fullname,
-                section: userInfo.section,
-                location: userInfo.location,
-                timeTaken: formattedTime,
-                completionTime: completionTimestamp,
-                score: score,
-                totalScore: totalScore,
-                tabSwitches: tabSwitchCounter
-            };
-            localStorage.setItem('milQuizCompleted', 'true');
-            localStorage.setItem('milQuizResults', JSON.stringify(resultsToStore));
+            document.getElementById('total-score').textContent = maxScore;
+            finishBtn.classList.add('hidden');
         }
 
-        // Call the function to check status when the script loads
-        checkQuizStatus();
-
+        startBtn.addEventListener('click', startReview);
+        restartBtn.addEventListener('click', startReview);
+        nextBtn.addEventListener('click', showNextQuestion);
+        finishBtn.addEventListener('click', showResults);
+        
     </script>
 </body>
 </html>
